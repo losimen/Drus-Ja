@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Drus-Ja</title>
+    <meta
+      name="description"
+      content="Drus-Ja is a small language Pavlo Koval wrote in C++. It compiled to MASM32 on Windows. Here it compiles to JavaScript and runs in the browser."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <nav class="links" aria-label="Page">
+      <a class="sign" href="https://losimen.com/">losimen.com</a>
+      <a class="sign" href="https://github.com/losimen/Drus-Ja">GitHub</a>
+    </nav>
+
+    <main class="room">
+      <div class="page">
+        <div class="desk" id="desk">
+          <svg class="wire" aria-hidden="true"><path id="wire-ink" pathLength="1" /></svg>
+
+          <header class="title">
+            <h1>Drus-Ja<span id="tail"></span></h1>
+            <p id="intro">
+              A small language I wrote in C++ in 2022 and 2023. It compiled to MASM32 on Windows.
+              Here it compiles to JavaScript, and it can still only say numbers.
+            </p>
+          </header>
+
+          <div class="shelf">
+            <div class="picks" id="examples" role="radiogroup" aria-label="Example program">
+              <i class="pick-line" id="pick-line"></i>
+            </div>
+            <p class="about" id="about"><b id="about-name"></b> <span id="about-note"></span></p>
+          </div>
+
+          <div class="editor" id="editor">
+            <div class="mark" id="mark" hidden></div>
+            <div class="gutter" aria-hidden="true"><div id="numbers"></div></div>
+            <div class="sheet">
+              <div class="scroller" id="scroller" aria-hidden="true">
+                <pre class="ink" id="ink"></pre>
+                <i class="caret" id="caret"></i>
+                <i class="ruler" id="ruler"><b></b><b></b><b></b><b></b><b></b><b></b></i>
+              </div>
+              <textarea
+                id="code"
+                aria-label="Drus-Ja program"
+                wrap="off"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                autocorrect="off"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="foot">
+            <button class="sign run-again" id="run-again" type="button">Run</button>
+            <button class="sign" id="reveal" type="button" aria-pressed="false" aria-controls="generated">
+              See the JavaScript
+            </button>
+            <span class="hint">Names are exactly six letters. <span class="keys">Cmd or Ctrl + Enter also runs it.</span></span>
+          </div>
+
+          <section class="generated" id="generated" hidden aria-label="Generated JavaScript">
+            <h2>JavaScript</h2>
+            <pre id="js-block"><code id="js"></code></pre>
+            <p id="no-js" hidden>The program does not compile, so there is no JavaScript.</p>
+          </section>
+        </div>
+
+        <section class="notes" aria-label="Notes">
+          <details>
+            <summary>The language</summary>
+            <p>
+              A program is <code>Program Name; Var; … Start; … Finish;</code>. It prints whole numbers,
+              one per line, and has no other output.
+            </p>
+            <dl>
+              <dt><code>Integer Number 5;</code></dt>
+              <dd>Declares a variable, in the Var block. Integer is the only type, 32 bits, signed.</dd>
+              <dt><code>Number -> Number + 1;</code></dt>
+              <dd>Assigns.</dd>
+              <dt><code>Output Number;</code> <code>Input Number;</code></dt>
+              <dd>Print a value. Read a line from the input box.</dd>
+              <dt><code>If (Number Ge 1); … Else; … EndIf;</code></dt>
+              <dd>Branches. Else is optional.</dd>
+              <dt><code>For Number; … Downto 1;</code></dt>
+              <dd>Counts Number down to 1, including 1. This is the only loop.</dd>
+            </dl>
+            <p>
+              Arithmetic is <code>+ - Mul Div Mod</code>. Conditions use
+              <code>== != Ge Le && || !!</code>. Comments are <code>/* like this */</code>.
+            </p>
+            <p>
+              Names are exactly six letters and can't begin with a keyword, so Letter and Forest won't do.
+              Bracket every comparison.
+            </p>
+          </details>
+
+          <details>
+            <summary>Quirks kept from the original</summary>
+            <ul>
+              <li>Keywords match the front of any word, in any case. Letter reads as <code>Le</code> and then fails.</li>
+              <li><code>5-3</code> is two numbers. Write <code>5 - 3</code>.</li>
+              <li>Tabs are not allowed. The Tab key here inserts spaces.</li>
+              <li>A comment swallows the character right after it, and a multi-line comment counts as one line, so later error numbers drift.</li>
+              <li>Only <code>Mul Div Mod</code> bind tighter. Everything else shares one level, left to right.</li>
+              <li><code>Ge</code> and <code>Le</code> are strict, and so is <code>!!(a Ge b)</code>: both are false when a equals b. Inside <code>||</code>, all of these include equality.</li>
+              <li>In <code>a || b || c</code>, c is never tested.</li>
+              <li><code>(a && b) || c</code> needs all three. <code>(a || b) && c</code> ignores c. In <code>a || (b && c)</code>, only a decides.</li>
+              <li><code>!!</code> flips each test but does not swap <code>&&</code> and <code>||</code>.</li>
+              <li><code>If (Number + 1);</code> always takes the body. <code>If (Number);</code> fails with Unknown node type.</li>
+              <li>An If with an Else needs a statement before the Else.</li>
+              <li><code>!!</code> can end a declaration in place of <code>;</code>.</li>
+              <li>The already declared error names the token after the variable.</li>
+              <li>Everything after <code>Finish;</code> is ignored once it has passed the lexer.</li>
+            </ul>
+          </details>
+
+          <details>
+            <summary>What changed for the browser</summary>
+            <ul>
+              <li>Programs the C++ accepts and <code>ml</code> would refuse get an Assembly error, in wording written for this page. That covers comparisons outside If, assigning to a number, Input or For on anything but a variable, and numbers over 32 bits.</li>
+              <li>Unary <code>-</code> and <code>!!</code> outside a condition generate no code, so the original reads stack garbage. Here the program stops with a Runtime error. <code>-5</code> is a number and works.</li>
+              <li>Starting a variable from another copies its value. The original stored its address.</li>
+              <li>Names that clash with MASM, like offset, buffer or StdOut, work here.</li>
+              <li>Div or Mod by zero, and -2147483648 Div -1, stop with a Runtime error. The original process crashes.</li>
+              <li>Output no longer leaks stack, so a long loop can't overflow it. Output stops at 64,000 characters instead.</li>
+              <li>Press enter key to close program is not printed.</li>
+              <li>Input takes one line at a time by <code>atoi</code> rules, and stale console buffer contents can't show through. With no line left the program stops, where the original would wait at the console.</li>
+              <li>The C++ reads past its token list at the end of a file. Those errors point at the last token here, and undefined cycle and undefined if fire as intended.</li>
+              <li>Error text is the original's, and its line number can drift. The marked line is always the real one.</li>
+              <li>An empty program prints nothing. The original reports a missing file.</li>
+              <li>The JavaScript has not been compared against a real MASM32 build.</li>
+            </ul>
+          </details>
+        </section>
+      </div>
+
+      <section class="stage" id="result" aria-label="Result">
+        <svg class="wire" aria-hidden="true"><path id="wire-white" pathLength="1" /></svg>
+
+        <div class="rig" id="rig">
+          <div class="beam" id="beam"></div>
+          <div class="glow" id="glow"></div>
+          <svg class="lamp" viewBox="-112 0 224 150" aria-hidden="true">
+            <line class="line" x1="0" y1="-2" x2="0" y2="42" />
+            <circle class="bulb" cx="0" cy="112" r="16" />
+            <circle class="bulb-lit" id="bulb" cx="0" cy="112" r="16" />
+            <circle class="ember" id="ember" cx="0" cy="119" r="4" />
+            <path
+              class="shade"
+              d="M-13 42 H13 V48 C36 52 72 66 82 106 C52 116 -52 116 -82 106 C-72 66 -36 52 -13 48 Z"
+            />
+            <path class="rim" id="rim" d="M-82 106 C-52 116 52 116 82 106" />
+          </svg>
+
+          <div class="tag" id="tag">
+            <i class="tag-cord" id="tag-cord"></i>
+            <button class="sign run" id="run" type="button">Run</button>
+          </div>
+
+          <svg class="moth" id="moth" viewBox="-13 -9 26 18" aria-hidden="true">
+            <g id="moth-wings">
+              <path d="M0 0 C-3 -7 -12 -7 -11 -1 C-10 4 -4 4 0 1 Z" />
+              <path d="M0 0 C3 -7 12 -7 11 -1 C10 4 4 4 0 1 Z" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="readout" id="readout">
+          <h2 class="quiet">Output</h2>
+          <div class="output" id="output" aria-live="polite"></div>
+          <div class="status" id="status" role="status"></div>
+          <div class="input" id="input-block" hidden>
+            <label for="input">Input, one number per line</label>
+            <textarea id="input" rows="1" spellcheck="false" autocomplete="off"></textarea>
+          </div>
+        </div>
+
+        <i class="fuse" id="fuse"></i>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
